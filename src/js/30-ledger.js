@@ -94,17 +94,11 @@ function applyLockState(unlocked){
   refreshEntryCells();
 }
 async function onLockBtn(){
-  if(editUnlocked){ applyLockState(false); try{ localStorage.removeItem(EDIT_UNLOCK_KEY); }catch(e){} return; }
-  const pw = prompt('編集用パスワードを入力してください（閲覧のみでよければキャンセル）');
-  if(pw===null) return;
-  const hash = await sha256Hex(pw);
-  if(hash === EDIT_PASSWORD_HASH){
-    applyLockState(true);
-    try{ localStorage.setItem(EDIT_UNLOCK_KEY, '1'); }catch(e){}
-    if(getEditorName()==='不明') promptEditorName();
-  }else{
-    alert('パスワードが違います');
-  }
+  // パスワード撤去: 誰でも編集可。ボタンは編集の開始/終了の切替だけ
+  const next = !editUnlocked;
+  applyLockState(next);
+  try{ localStorage.setItem(EDIT_UNLOCK_KEY, next ? '1' : '0'); }catch(e){}
+  if(next && getEditorName()==='不明') promptEditorName();
 }
 
 // ===== 実績入力ロック =====
@@ -129,7 +123,8 @@ function refreshEntryCells(){
 function initLockState(){
   let saved = null;
   try{ saved = localStorage.getItem(EDIT_UNLOCK_KEY); }catch(e){}
-  editUnlocked = saved === '1';
+  // パスワード撤去: 初期状態は編集可（'0' を保存したときだけ閲覧のみ）
+  editUnlocked = saved !== '0';
 }
 const DAY_FIELDS = [
   {key:'p1', label:'HS(即日)', col:23},
